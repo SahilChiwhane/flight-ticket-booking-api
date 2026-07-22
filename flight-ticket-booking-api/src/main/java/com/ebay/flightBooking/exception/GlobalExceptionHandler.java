@@ -3,6 +3,7 @@ package com.ebay.flightBooking.exception;
 import com.ebay.flightBooking.dto.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -14,6 +15,8 @@ import java.util.Map;
 /**
  * Central mapping from domain/validation exceptions to HTTP responses:
  *   - MethodArgumentNotValidException (@Valid failures)      -> 400 Bad Request
+ *   - HttpMessageNotReadableException (malformed/unreadable request body,
+ *     e.g. invalid JSON or a field that fails to deserialize)  -> 400 Bad Request
  *   - FlightNotFoundException                                -> 404 Not Found
  *   - SeatUnavailableException                                -> 409 Conflict
  *   - anything else                                           -> 500 Internal Server Error
@@ -32,6 +35,16 @@ public class GlobalExceptionHandler {
                 "Bad Request",
                 "Validation failed for one or more fields",
                 fieldErrors
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "Bad Request",
+                "Request body is missing, malformed, or contains a field that could not be read"
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
